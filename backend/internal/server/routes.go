@@ -18,7 +18,10 @@ import (
 
 func (s *Server) RegisterRoutes() http.Handler {
 	r := gin.New()
-	r.Use(sentrygin.New(sentrygin.Options{Repanic: true}), gin.Recovery(), middleware.Logger())
+	// gin.Recovery must wrap sentrygin: middleware runs outermost first, so if
+	// Recovery sat inside sentrygin it would swallow panics before Sentry saw them.
+	// sentrygin reports the panic and re-panics for Recovery to answer with a 500.
+	r.Use(gin.Recovery(), sentrygin.New(sentrygin.Options{Repanic: true}), middleware.Logger())
 
 	allowedOrigins := []string{"http://localhost:3000"}
 	if raw := os.Getenv("ALLOWED_ORIGINS"); raw != "" {

@@ -26,6 +26,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { trpc } from "@/_trpc/client";
 import { toast } from "sonner";
+import posthog from "posthog-js";
 
 const createIncidentTypeSchema = z.object({
   name: z.string().min(1, "Name is required").max(100, "Name is too long"),
@@ -64,6 +65,7 @@ export const CreateIncidentTypeDialog = ({
 
   const mutationCallbacks = {
     onSuccess: () => {
+      posthog.capture("incident_type_created", { scope });
       toast.success("Incident type created successfully");
       form.reset();
       onSuccess();

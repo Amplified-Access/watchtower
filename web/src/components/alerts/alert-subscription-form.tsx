@@ -46,6 +46,7 @@ import {
 import { trpc } from "@/_trpc/client";
 import { cn } from "@/lib/utils";
 import { useLocale, useTranslations } from "next-intl";
+import posthog from "posthog-js";
 
 // Must match entity.AlertFrequency in the Go API.
 const ALERT_FREQUENCIES = ["immediate", "hourly", "daily"] as const;
@@ -111,6 +112,7 @@ const AlertSubscriptionForm: React.FC = () => {
 
   const createSubscription = trpc.alertSubscriptions.create.useMutation({
     onSuccess: (data) => {
+      posthog.capture("alert_subscription_created");
       toast.success(data.message || t("subscribeSuccess"));
       form.reset();
     },

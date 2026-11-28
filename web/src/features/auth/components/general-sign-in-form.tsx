@@ -20,6 +20,7 @@ import {
 import { Check } from "lucide-react";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
+import posthog from "posthog-js";
 
 const API_BASE = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8080/api/v1";
 
@@ -68,8 +69,19 @@ export function GeneralSignInForm({
         return;
       }
 
+      const user = body?.data?.user;
+      if (typeof user?.id === "string" && user.id.length > 0) {
+        posthog.identify(user.id, {
+          email: user.email,
+          name: user.name,
+          role: user.role,
+          organization_id: user.organizationId,
+        });
+      }
+
+      const role: string = user?.role ?? "";
+      posthog.capture("user_signed_in", { role });
       setIsSignedIn(true);
-      const role: string = body?.data?.user?.role ?? "";
       setTimeout(() => {
         window.location.href = roleRedirectPath(role);
       }, 400);

@@ -15,6 +15,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { useSpeechDictation } from "../hooks/use-speech-dictation";
+import posthog from "posthog-js";
 
 // Languages browsers' speech recognition actually handles; the rest of the
 // app's locales (Luganda, Kinyarwanda, Kikuyu...) have no recogniser yet.
@@ -50,9 +51,10 @@ const ChatComposer = ({ onSubmit, disabled = false, showStarters = true }: ChatC
     onStartFailed: () => toast.error(t("dictationFailed")),
   });
 
-  const send = (text: string) => {
+  const send = (text: string, source: "composer" | "starter" = "composer") => {
     if (disabled || !text.trim()) return;
     dictation.stop();
+    posthog.capture("chat_question_submitted", { source });
     onSubmit(text.trim());
     setQuestion("");
   };
@@ -77,7 +79,7 @@ const ChatComposer = ({ onSubmit, disabled = false, showStarters = true }: ChatC
             <button
               key={starter}
               type="button"
-              onClick={() => send(starter)}
+              onClick={() => send(starter, "starter")}
               className="rounded-full border border-dark/10 bg-dark/2 px-3 py-1.5 font-title text-sm text-dark/80 transition-colors hover:border-dark/20 hover:text-dark"
             >
               {starter}

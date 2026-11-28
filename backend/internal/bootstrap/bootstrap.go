@@ -47,10 +47,15 @@ func Run() *Services {
 
 	if dsn := os.Getenv("SENTRY_DSN"); dsn != "" {
 		step("Sentry", func() error {
+			// Sample every trace locally, a tenth in production.
+			tracesSampleRate := 1.0
+			if os.Getenv("APP_ENV") == "production" {
+				tracesSampleRate = 0.1
+			}
 			return sentry.Init(sentry.ClientOptions{
 				Dsn:              dsn,
 				Environment:      os.Getenv("APP_ENV"),
-				TracesSampleRate: 1.0,
+				TracesSampleRate: tracesSampleRate,
 			})
 		})
 	}

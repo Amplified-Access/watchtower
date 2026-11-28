@@ -41,6 +41,7 @@ import {
   severityOptions,
 } from "../schemas/organization-incident-form-schema";
 import { trpc } from "@/_trpc/client";
+import posthog from "posthog-js";
 
 interface OrganizationIncidentReportFormProps {
   isOpen: boolean;
@@ -76,6 +77,7 @@ const OrganizationIncidentReportForm: React.FC<
   const submitReport =
     trpc.organizationReports.submitOrganizationIncidentReport.useMutation({
       onSuccess: () => {
+        posthog.capture("organization_incident_report_submitted");
         toast.success("Incident report submitted successfully!");
         form.reset();
         onSuccess?.();

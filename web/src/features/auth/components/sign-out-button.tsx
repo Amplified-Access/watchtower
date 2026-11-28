@@ -3,6 +3,7 @@
 import Loader from "@/components/common/loader";
 import { Button } from "@/components/ui/button";
 import { useState } from "react";
+import posthog from "posthog-js";
 
 const API_BASE = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8080/api/v1";
 
@@ -17,6 +18,7 @@ const SignOutButton = ({ className }: { className?: string }) => {
         credentials: "include",
       });
     } finally {
+      posthog.reset();
       window.location.href = "/sign-in";
     }
   };
