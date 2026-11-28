@@ -35,6 +35,7 @@ import VoiceReportRecorder from "./voice-report-recorder";
 import ReportReviewDialog from "./report-review-dialog";
 import { reportFieldClassName, reportLabelClassName } from "./field-styles";
 import { uploadFile as uploadFileToStorage } from "@/utils/file-upload";
+import posthog from "posthog-js";
 
 /** A deployment's reporting link: only its incident types, and the report is sent to it. */
 export interface ReportFormDeployment {
@@ -141,6 +142,11 @@ const AnonymousIncidentReportForm = ({ deployment }: { deployment?: ReportFormDe
       return false;
     }
 
+    posthog.capture("anonymous_incident_report_submitted", {
+      has_evidence: Boolean(evidenceFileKey),
+      has_voice_note: Boolean(audioFileKey),
+      submitted_via_deployment: Boolean(deployment),
+    });
     toast.success(t("reportSuccess"));
     return true;
   }

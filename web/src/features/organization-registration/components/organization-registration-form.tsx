@@ -25,6 +25,7 @@ import { toast } from "sonner";
 import FileUpload from "./file-upload";
 import { uploadFile } from "@/utils/file-upload";
 import Link from "next/link";
+import posthog from "posthog-js";
 
 const OrganizationRegistrationForm = ({
   className,
@@ -84,6 +85,9 @@ const OrganizationRegistrationForm = ({
       await submitApplicationMutation.mutateAsync({
         ...values,
         certificateOfIncorporation: fileResponse.fileKey,
+      });
+      posthog.capture("organization_application_submitted", {
+        has_website: Boolean(values.website),
       });
       toast.success("Application submitted successfully");
       // Display success message (replace with a proper modal/toast in a real app)

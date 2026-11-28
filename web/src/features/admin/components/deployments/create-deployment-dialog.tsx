@@ -24,6 +24,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
+import posthog from "posthog-js";
 
 type Status = "draft" | "live" | "closed";
 
@@ -67,6 +68,10 @@ export function CreateDeploymentDialog({
 
   const createDeployment = trpc.createDeployment.useMutation({
     onSuccess: () => {
+      posthog.capture("deployment_created", {
+        incident_type_count: form.incidentTypeIds.length,
+        status: form.status,
+      });
       toast.success("Deployment created");
       setForm(empty);
       onCreated();

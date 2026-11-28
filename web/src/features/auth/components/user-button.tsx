@@ -17,6 +17,7 @@ import {
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { useExtendedSession } from "@/hooks/use-extended-session";
 import Loader from "@/components/common/loader";
+import posthog from "posthog-js";
 
 const API_BASE = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8080/api/v1";
 
@@ -30,6 +31,7 @@ const UserButton = () => {
         credentials: "include",
       });
     } finally {
+      posthog.reset();
       window.location.href = "/sign-in";
     }
   };
