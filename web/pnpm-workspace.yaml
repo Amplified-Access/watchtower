@@ -18,6 +18,7 @@ allowBuilds:
   '@parcel/watcher': true
   '@sentry/cli': true
   '@swc/core': true
+  core-js: false
   esbuild: true
   sharp: true
   unrs-resolver: true
