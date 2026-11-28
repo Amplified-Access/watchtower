@@ -9,7 +9,12 @@ import (
 	"fmt"
 	"net/http"
 	"os"
+	"regexp"
 	"time"
+
+	"go.opentelemetry.io/otel"
+	"go.opentelemetry.io/otel/attribute"
+	"go.opentelemetry.io/otel/codes"
 )
 
 // EmbeddingModel must stay the model the stored knowledge-base vectors were
@@ -29,6 +34,24 @@ const embedURL = "https://generativelanguage.googleapis.com/v1beta/models/" + Em
 
 // ErrNotConfigured means GOOGLE_GENERATIVE_AI_API_KEY isn't set.
 var ErrNotConfigured = errors.New("gemini: GOOGLE_GENERATIVE_AI_API_KEY is not set")
+
+var aiSessionIDPattern = regexp.MustCompile(`^[A-Za-z0-9_~.()!'|:-]+$`)
+
+type aiSessionIDContextKey struct{}
+
+// WithAISessionID carries the chat session across the Next-to-Go tool request.
+// Invalid externally supplied identifiers are ignored rather than captured.
+func WithAISessionID(ctx context.Context, sessionID string) context.Context {
+	if !aiSessionIDPattern.MatchString(sessionID) {
+		return ctx
+	}
+	return context.WithValue(ctx, aiSessionIDContextKey{}, sessionID)
+}
+
+func aiSessionID(ctx context.Context) string {
+	sessionID, _ := ctx.Value(aiSessionIDContextKey{}).(string)
+	return sessionID
+}
 
 type Client struct {
 	apiKey string
@@ -82,9 +105,27 @@ func (c *Client) Embed(ctx context.Context, text string) ([]float32, error) {
 		return nil, err
 	}
 
+	_, span := otel.Tracer("watchtower/gemini").Start(ctx, "gen_ai.embeddings")
+	defer span.End()
+	span.SetAttributes(
+		attribute.String("gen_ai.operation.name", "embeddings"),
+		attribute.String("gen_ai.provider.name", "google"),
+		attribute.String("gen_ai.request.model", EmbeddingModel),
+		attribute.String("gen_ai.input.messages", string(payload)),
+		attribute.String("server.address", "generativelanguage.googleapis.com"),
+	)
+	if sessionID := aiSessionID(ctx); sessionID != "" {
+		span.SetAttributes(attribute.String("gen_ai.conversation.id", sessionID))
+	}
+	recordError := func(err error) error {
+		span.RecordError(err)
+		span.SetStatus(codes.Error, err.Error())
+		return err
+	}
+
 	req, err := http.NewRequestWithContext(ctx, http.MethodPost, c.url, bytes.NewReader(payload))
 	if err != nil {
-		return nil, err
+		return nil, recordError(err)
 	}
 	req.Header.Set("Content-Type", "application/json")
 	// Header rather than ?key=, so the key never lands in request logs.
@@ -92,23 +133,24 @@ func (c *Client) Embed(ctx context.Context, text string) ([]float32, error) {
 
 	res, err := c.http.Do(req)
 	if err != nil {
-		return nil, fmt.Errorf("gemini: embed request: %w", err)
+		return nil, recordError(fmt.Errorf("gemini: embed request: %w", err))
 	}
 	defer res.Body.Close()
 
 	var body embedResponse
 	if err := json.NewDecoder(res.Body).Decode(&body); err != nil {
-		return nil, fmt.Errorf("gemini: decode response (status %d): %w", res.StatusCode, err)
+		return nil, recordError(fmt.Errorf("gemini: decode response (status %d): %w", res.StatusCode, err))
 	}
 	if res.StatusCode != http.StatusOK {
 		msg := res.Status
 		if body.Error != nil && body.Error.Message != "" {
 			msg = body.Error.Message
 		}
-		return nil, fmt.Errorf("gemini: embed failed: %s", msg)
+		return nil, recordError(fmt.Errorf("gemini: embed failed: %s", msg))
 	}
 	if len(body.Embedding.Values) != EmbeddingDimensions {
-		return nil, fmt.Errorf("gemini: want %d dimensions, got %d", EmbeddingDimensions, len(body.Embedding.Values))
+		return nil, recordError(fmt.Errorf("gemini: want %d dimensions, got %d", EmbeddingDimensions, len(body.Embedding.Values)))
 	}
+	span.SetAttributes(attribute.String("gen_ai.response.model", EmbeddingModel))
 	return body.Embedding.Values, nil
 }

@@ -10,6 +10,7 @@ import (
 	"backend/internal/adapter/presenter"
 	"backend/internal/domain/entity"
 	assistantusecase "backend/internal/usecase/assistant"
+	"backend/pkg/gemini"
 )
 
 type AssistantHandler struct {
@@ -42,7 +43,8 @@ func (h *AssistantHandler) SearchKnowledge(c *gin.Context) {
 	}
 
 	var matches []*entity.KnowledgeMatch
-	matches, err := h.uc.SearchKnowledge(c.Request.Context(), req.Question)
+	ctx := gemini.WithAISessionID(c.Request.Context(), c.GetHeader("X-PostHog-AI-Session-Id"))
+	matches, err := h.uc.SearchKnowledge(ctx, req.Question)
 	if errors.Is(err, assistantusecase.ErrUnavailable) {
 		slog.Error("knowledge search unavailable", slog.String("error", err.Error()))
 		c.JSON(http.StatusServiceUnavailable, presenter.Response{Success: false, Error: assistantusecase.ErrUnavailable.Error()})
