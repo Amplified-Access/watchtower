@@ -14,7 +14,7 @@ const nextConfig: NextConfig = {
 const withNextIntl = createNextIntlPlugin();
 
 export default withSentryConfig(withNextIntl(nextConfig), {
-  org: "amplified-access",
+  org: "watchtower-us",
   project: "watchtower-frontend",
   silent: !process.env.CI,
 });
