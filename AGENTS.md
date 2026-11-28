@@ -214,6 +214,7 @@ src/
 | Mailjet (from the Go backend) | Email notifications |
 | Google Generative AI | Chat model (Gemini 3.8 Flash, in Next) and knowledge-base embeddings (`gemini-embedding-2` at 768 dimensions, in Go: `pkg/gemini`, `POST /assistant/knowledge/search`) |
 | Sentry | Error monitoring (org `watchtower-us`, US region: projects `watchtower-server` for Go and `watchtower-frontend` for Next). Traces: 100% in development, 10% in production. |
+| PostHog | Product analytics, exceptions and logs in Next (`posthog-js` in `instrumentation-client.ts`, `posthog-node` in `lib/posthog-server.ts`, OTLP logs in `lib/posthog-logs.ts`), plus AI observability: the chat route wraps its model with `@posthog/ai`'s `withTracing`, and Go sends an OpenTelemetry `gen_ai.embeddings` span for each knowledge-base embedding (`pkg/gemini`). The chat's session id (`chat-<first UIMessage id>`) travels to Go in the `X-PostHog-AI-Session-Id` header, so both halves of a turn share one session. Env: `NEXT_PUBLIC_POSTHOG_KEY` and `NEXT_PUBLIC_POSTHOG_HOST` in Next, `POSTHOG_API_KEY` and `POSTHOG_HOST` in Go. Without them each side warns in development and sends nothing. Staging and production share one PostHog project. |
 | Mapbox | Geospatial visualization |
 | Google Maps Platform | Location search on the report and alert forms (Places API (New), server-side via the `places` tRPC router) |
 | Sanity | Editorial content (case studies, legal pages), edited in the Studio at `/studio` and read by Next server components |
