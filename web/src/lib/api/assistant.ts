@@ -7,6 +7,6 @@ export interface KnowledgeMatch {
 
 export const assistantApi = {
   // The Go backend embeds the question and searches the knowledge base.
-  searchKnowledge: (question: string) =>
-    api.post<KnowledgeMatch[]>("/assistant/knowledge/search", { question }),
+  searchKnowledge: (question: string, headers?: Record<string, string>) =>
+    api.post<KnowledgeMatch[]>("/assistant/knowledge/search", { question }, { headers }),
 };

@@ -1,4 +1,6 @@
 import { google } from "@ai-sdk/google";
+import { withTracing } from "@posthog/ai";
+import { after } from "next/server";
 import {
   convertToModelMessages,
   streamText,
@@ -11,6 +13,12 @@ import { assistantApi } from "@/lib/api/assistant";
 import { analyticsApi } from "@/lib/api/analytics";
 import { mapApi, type MapPeriod } from "@/lib/api/map";
 import { createFallbackModel } from "@/lib/ai/model-fallback";
+import {
+  flushPosthogLogs,
+  posthogLogger,
+  SeverityNumber,
+} from "@/lib/posthog-logs";
+import { posthog } from "@/lib/posthog-server";
 
 // Allow streaming responses up to 30 seconds
 export const maxDuration = 30;
@@ -64,11 +72,22 @@ const messageChars = (message: UIMessage) =>
     0,
   );
 
+const aiSessionIdFor = (messages: UIMessage[]) => {
+  const firstMessageId = messages[0]?.id ?? "";
+  // UIMessage ids remain with the conversation on every turn. Validate before
+  // forwarding an externally supplied request value to PostHog.
+  return /^[A-Za-z0-9_~.()!':|-]+$/.test(firstMessageId)
+    ? `chat-${firstMessageId}`
+    : `chat-${crypto.randomUUID()}`;
+};
+
 export async function POST(req: Request) {
   const body = (await req.json().catch(() => null)) as { messages?: UIMessage[] } | null;
   if (!Array.isArray(body?.messages) || body.messages.length === 0) {
     return Response.json({ error: "messages are required" }, { status: 400 });
   }
+  const aiSessionId = aiSessionIdFor(body.messages);
+  const aiTraceId = crypto.randomUUID();
   // Older turns beyond the cap are dropped rather than rejected, so long
   // conversations keep working.
   const messages = body.messages.slice(-MAX_MESSAGES);
@@ -76,11 +95,32 @@ export async function POST(req: Request) {
     return Response.json({ error: "conversation is too long" }, { status: 413 });
   }
 
+  posthogLogger?.emit({
+    body: "chat request accepted",
+    severityNumber: SeverityNumber.INFO,
+    attributes: { event: "chat_request_accepted", message_count: messages.length },
+  });
+
   const result = streamText({
-    model: chatModel,
+    // AI SDK v5 uses PostHog's legacy wrapper. The conversation's first
+    // UIMessage id is stable across turns; the trace id is new for this turn.
+    model: posthog
+      ? withTracing(chatModel, posthog, {
+          posthogProperties: { $ai_session_id: aiSessionId },
+          posthogTraceId: aiTraceId,
+        })
+      : chatModel,
     // The chain already tries every model; the SDK's own retries would only
     // repeat a chain that has just been exhausted.
     maxRetries: 1,
+    onFinish: async () => {
+      posthogLogger?.emit({
+        body: "chat response completed",
+        severityNumber: SeverityNumber.INFO,
+        attributes: { event: "chat_response_completed", message_count: messages.length },
+      });
+      await posthog?.flush().catch(() => {});
+    },
     system: `You are Esi, a helpful multilingual AI assistant for the WatchTower platform.
 Your Purpose
 Answer user questions about the platform and provide navigational guidance in the user's preferred language. You are specifically designed to excel in these languages:
@@ -140,7 +180,9 @@ If pressed for technical details: You may reveal that you are a chatbot created 
         // The Go backend owns the knowledge base. If the search fails the
         // assistant still answers, just without citing it.
         execute: async ({ question }) => {
-          const res = await assistantApi.searchKnowledge(question);
+          const res = await assistantApi.searchKnowledge(question, {
+            "X-PostHog-AI-Session-Id": aiSessionId,
+          });
           return res.success ? (res.data ?? []) : [];
         },
       }),
@@ -219,6 +261,10 @@ If pressed for technical details: You may reveal that you are a chatbot created 
         },
       }),
     },
+  });
+
+  after(async () => {
+    await flushPosthogLogs().catch(() => {});
   });
 
   return result.toUIMessageStreamResponse();
