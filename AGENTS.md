@@ -149,6 +149,7 @@ server/          Gin router setup
 - **Datasets were removed** (October 2026): no longer kept, so the super admin page, the public `/datasets-page`, the tRPC router and the Go entity, repository, usecase, handler and routes are gone. Only the code: the `datasets` table and the files its rows point to in R2 are untouched (this repo has no migration for the table); drop them deliberately, against each environment, if they're not wanted.
 - **Analytics** (`GET /api/v1/analytics/incidents`, `/analytics/overview`; `handler/analytics.go`, `usecase/analytics`) aggregates the same public anonymous reports the maps draw — counts of reports, injuries and fatalities, optionally grouped by country, type, day, week or month. `groupBy` values map to a fixed table of SQL expressions (`groupExpressions`), so no caller-supplied text reaches the query; that, plus the bucket limit, is what makes it safe to expose to the chat assistant. The filter clauses are shared with the maps through `mapFilterSQL`, so both always count the same rows — its columns are qualified `r.` because the aggregates join `incident_types`, which has `created_at` and `description` columns of its own. Results are cached under the existing `anon:map:version`, so a new report strands stale aggregates too.
 - Rate limiting middleware is applied per-route group in `server/routes.go` (public: 60/min, strict: 10/min, authed: 200/min).
+- Global middleware order in `server/routes.go` is `gin.Recovery()`, then `sentrygin` (with `Repanic: true`), then `middleware.Logger()`. Recovery must come first (outermost): placed inside `sentrygin`, it swallowed every handler panic before Sentry saw it. `Logger` reports handled 4xx/5xx responses to Sentry as messages; panics reach Sentry only through `sentrygin`.
 
 ## Frontend architecture
 
@@ -212,7 +213,7 @@ src/
 | Cloudflare R2 | Evidence file storage (S3-compatible) |
 | Mailjet (from the Go backend) | Email notifications |
 | Google Generative AI | Chat model (Gemini 3.8 Flash, in Next) and knowledge-base embeddings (`gemini-embedding-2` at 768 dimensions, in Go: `pkg/gemini`, `POST /assistant/knowledge/search`) |
-| Sentry | Error monitoring |
+| Sentry | Error monitoring (org `watchtower-us`, US region: projects `watchtower-server` for Go and `watchtower-frontend` for Next). Traces: 100% in development, 10% in production. |
 | Mapbox | Geospatial visualization |
 | Google Maps Platform | Location search on the report and alert forms (Places API (New), server-side via the `places` tRPC router) |
 | Sanity | Editorial content (case studies, legal pages), edited in the Studio at `/studio` and read by Next server components |
