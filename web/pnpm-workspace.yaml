@@ -13,6 +13,12 @@ overrides:
   'postcss@<8.5.23': ^8.5.23
   'glob@>=9.0.0 <=14.0.1': ^14.0.2
   'minimatch@>=7.0.0 <11.0.1': ^11.0.1
+  'cross-spawn@>=7.0.0 <7.1.0': ^7.1.0
+  'ws@>=8.0.0 <8.23.0': ^8.23.0
+  'terser@>=5.0.0 <5.51.3': ^5.51.3
+  # A major bump: @sanity/cli (8.37 too) asks for tar ^7.5.23, and every 7.x
+  # is vulnerable. It only calls `c` and `x`, which v8 keeps; v8 needs Node 22+.
+  'tar@<8.0.2': ^8.0.2
 
 allowBuilds:
   '@parcel/watcher': true
