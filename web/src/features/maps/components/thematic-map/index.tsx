@@ -3,6 +3,7 @@ import Map, {
   Layer,
   Popup,
   Source,
+  type ErrorEvent,
   type MapMouseEvent,
   type MapRef,
 } from "react-map-gl/mapbox";
@@ -24,6 +25,8 @@ import Loader from "@/components/common/loader";
 import { parseAsStringLiteral, useQueryState } from "nuqs";
 import { keepPreviousData } from "@tanstack/react-query";
 import type { MapFeatureCollection } from "@/lib/api/map";
+import { isWebGLFailure } from "@/lib/mapbox";
+import MapUnavailable from "@/components/common/map-unavailable";
 
 const BRAND_BLUE = "#0042e7";
 const DARK_TEXT = "#0a0a0a";
@@ -278,6 +281,16 @@ const ThematicMap = ({ theme, color }: ThematicMapProps) => {
   }, []);
   useEffect(() => () => resizeObserverRef.current?.disconnect(), []);
 
+  // react-map-gl catches Mapbox's constructor error and hands it to onError
+  // rather than throwing, so a browser without WebGL got an empty frame. It
+  // shows the notice instead, as the other maps do (see lib/mapbox.ts).
+  // Every other map error (a tile that failed to load, say) passes through.
+  const [mapUnavailable, setMapUnavailable] = useState(false);
+  const handleMapError = useCallback((event: ErrorEvent) => {
+    if (isWebGLFailure(event.error)) setMapUnavailable(true);
+    else console.error(event.error);
+  }, []);
+
   // flyTo rather than fitBounds so the camera arcs out and back down, as on
   // the live map. Not `essential`, so reduced-motion users skip the flight.
   const fitToData = useCallback(
@@ -380,113 +393,118 @@ const ThematicMap = ({ theme, color }: ThematicMapProps) => {
       <div className="relative flex min-h-0 flex-1">
         {/* Map and floating controls */}
         <div className="relative min-w-0 flex-1">
-          <Map
-            ref={mapRef}
-            mapboxAccessToken={process.env.NEXT_PUBLIC_MAPBOX_ACCESS_TOKEN}
-            initialViewState={DEFAULT_VIEW}
-            projection={viewMode === "globe" ? "globe" : "mercator"}
-            fog={{}}
-            style={{ width: "100%", height: "100%" }}
-            onLoad={handleMapLoad}
-            interactiveLayerIds={["clusters", "unclustered-point"]}
-            onClick={handleMapClick}
-            mapStyle="mapbox://styles/mapbox/outdoors-v12"
-            attributionControl={false}
-            logoPosition="bottom-right"
-          >
-            {/* Real clustering: Mapbox groups the points with Supercluster,
-                so they merge as you zoom out and split as you zoom in. The
-                glow + ring + count styling matches the brand marker, in the
-                type's color; it is drawn with paint properties rather than DOM
-                nodes because only a GL source can cluster. */}
-            <Source
-              id="incidents"
-              type="geojson"
-              data={geojsonData}
-              cluster
-              clusterMaxZoom={14}
-              clusterRadius={50}
+          {mapUnavailable ? (
+            <MapUnavailable className="rounded-none" />
+          ) : (
+            <Map
+              ref={mapRef}
+              mapboxAccessToken={process.env.NEXT_PUBLIC_MAPBOX_ACCESS_TOKEN}
+              initialViewState={DEFAULT_VIEW}
+              projection={viewMode === "globe" ? "globe" : "mercator"}
+              fog={{}}
+              style={{ width: "100%", height: "100%" }}
+              onLoad={handleMapLoad}
+              onError={handleMapError}
+              interactiveLayerIds={["clusters", "unclustered-point"]}
+              onClick={handleMapClick}
+              mapStyle="mapbox://styles/mapbox/outdoors-v12"
+              attributionControl={false}
+              logoPosition="bottom-right"
             >
-              {markerLayers.map((layer) => (
-                <Layer key={layer.id} {...layer} />
-              ))}
-            </Source>
-
-            {popupInfo && (
-              <Popup
-                longitude={popupInfo.longitude}
-                latitude={popupInfo.latitude}
-                anchor="top"
-                closeButton={false}
-                closeOnClick={false}
-                focusAfterOpen={false}
-                className="incident-popup"
-                maxWidth="320px"
-                offset={15}
-                onClose={() => setPopupInfo(null)}
+              {/* Real clustering: Mapbox groups the points with Supercluster,
+                  so they merge as you zoom out and split as you zoom in. The
+                  glow + ring + count styling matches the brand marker, in the
+                  type's color; it is drawn with paint properties rather than DOM
+                  nodes because only a GL source can cluster. */}
+              <Source
+                id="incidents"
+                type="geojson"
+                data={geojsonData}
+                cluster
+                clusterMaxZoom={14}
+                clusterRadius={50}
               >
-                <div className="min-w-0 p-4 font-body">
-                  <h3 className="mb-2 font-title text-sm font-semibold text-dark">
-                    {theme} in{" "}
-                    {searchTerm
-                      ? highlightSearchTerm(popupInfo.name, searchTerm)
-                      : popupInfo.name}
-                  </h3>
+                {markerLayers.map((layer) => (
+                  <Layer key={layer.id} {...layer} />
+                ))}
+              </Source>
 
-                  {!popupReport ? (
-                    <div className="space-y-2" aria-busy={reportQuery.isFetching}>
-                      <div className="h-3 w-3/4 animate-pulse rounded bg-dark/10" />
-                      <div className="h-3 w-1/2 animate-pulse rounded bg-dark/10" />
-                    </div>
-                  ) : (
-                    <>
-                      {(popupReport.injuries > 0 || popupReport.fatalities > 0) && (
-                        <div className="mb-3 flex flex-wrap gap-2 text-xs">
-                          {popupReport.injuries > 0 ? (
-                            <span className="rounded-full bg-orange-100 px-2 py-1 text-orange-800">
-                              {popupReport.injuries} injuries
-                            </span>
-                          ) : null}
-                          {popupReport.fatalities > 0 ? (
-                            <span className="rounded-full bg-red-100 px-2 py-1 text-red-800">
-                              {popupReport.fatalities} fatalities
-                            </span>
-                          ) : null}
-                        </div>
-                      )}
+              {popupInfo && (
+                <Popup
+                  longitude={popupInfo.longitude}
+                  latitude={popupInfo.latitude}
+                  anchor="top"
+                  closeButton={false}
+                  closeOnClick={false}
+                  focusAfterOpen={false}
+                  className="incident-popup"
+                  maxWidth="320px"
+                  offset={15}
+                  onClose={() => setPopupInfo(null)}
+                >
+                  <div className="min-w-0 p-4 font-body">
+                    <h3 className="mb-2 font-title text-sm font-semibold text-dark">
+                      {theme} in{" "}
+                      {searchTerm
+                        ? highlightSearchTerm(popupInfo.name, searchTerm)
+                        : popupInfo.name}
+                    </h3>
 
-                      {popupReport.description && (
-                        <div className="space-y-1">
-                          <h4 className="mb-1 font-title text-xs font-medium text-dark/70">
-                            Details:
-                          </h4>
-                          <div className="rounded bg-dark/5 p-2 text-xs text-dark/70">
-                            {searchTerm
-                              ? highlightSearchTerm(popupReport.description, searchTerm)
-                              : popupReport.description}
+                    {!popupReport ? (
+                      <div className="space-y-2" aria-busy={reportQuery.isFetching}>
+                        <div className="h-3 w-3/4 animate-pulse rounded bg-dark/10" />
+                        <div className="h-3 w-1/2 animate-pulse rounded bg-dark/10" />
+                      </div>
+                    ) : (
+                      <>
+                        {(popupReport.injuries > 0 || popupReport.fatalities > 0) && (
+                          <div className="mb-3 flex flex-wrap gap-2 text-xs">
+                            {popupReport.injuries > 0 ? (
+                              <span className="rounded-full bg-orange-100 px-2 py-1 text-orange-800">
+                                {popupReport.injuries} injuries
+                              </span>
+                            ) : null}
+                            {popupReport.fatalities > 0 ? (
+                              <span className="rounded-full bg-red-100 px-2 py-1 text-red-800">
+                                {popupReport.fatalities} fatalities
+                              </span>
+                            ) : null}
                           </div>
-                        </div>
-                      )}
-                    </>
-                  )}
+                        )}
 
-                  <div className="mt-3 border-t border-border pt-2">
-                    <div className="flex items-center gap-2">
-                      <div
-                        className="size-3 rounded-full"
-                        style={{ backgroundColor: markerColor }}
-                      />
-                      <span className="font-title text-xs font-medium text-dark/70">
-                        {theme}
-                      </span>
+                        {popupReport.description && (
+                          <div className="space-y-1">
+                            <h4 className="mb-1 font-title text-xs font-medium text-dark/70">
+                              Details:
+                            </h4>
+                            <div className="rounded bg-dark/5 p-2 text-xs text-dark/70">
+                              {searchTerm
+                                ? highlightSearchTerm(popupReport.description, searchTerm)
+                                : popupReport.description}
+                            </div>
+                          </div>
+                        )}
+                      </>
+                    )}
+
+                    <div className="mt-3 border-t border-border pt-2">
+                      <div className="flex items-center gap-2">
+                        <div
+                          className="size-3 rounded-full"
+                          style={{ backgroundColor: markerColor }}
+                        />
+                        <span className="font-title text-xs font-medium text-dark/70">
+                          {theme}
+                        </span>
+                      </div>
                     </div>
                   </div>
-                </div>
-              </Popup>
-            )}
-          </Map>
+                </Popup>
+              )}
+            </Map>
+          )}
 
-          {pointsQuery.isPending && (
+          {pointsQuery.isPending && !mapUnavailable && (
             <div className="absolute inset-0 z-10 grid place-items-center backdrop-blur-sm">
               <Loader className="text-dark" size="24" />
             </div>
@@ -508,7 +526,7 @@ const ThematicMap = ({ theme, color }: ThematicMapProps) => {
               )}
             </div>
 
-            <div className="flex items-end justify-between gap-3">
+            <div className={cn("flex items-end justify-between gap-3", mapUnavailable && "hidden")}>
               <div className="pointer-events-auto rounded-md bg-white p-2 shadow-[0_4px_16px_rgba(0,0,0,0.12)]">
                 <p className="px-1 font-title text-xs font-medium uppercase tracking-wide text-dark">
                   {t("viewAsHeading")}

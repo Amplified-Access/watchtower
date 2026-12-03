@@ -17,7 +17,9 @@
     "welcome": "Tunakwigilila",
     "noData": "Ntali shindu",
     "error": "Pashibilwe ikosa",
-    "success": "Pakome bulungi"
+    "success": "Pakome bulungi",
+    "tryAgain": "Gelekezaga kabili",
+    "mapUnavailable": "Ramani iyi itashobilwa kubonekana mu browser iyi kunguno WebGL itali."
   },
   "Navigation": {
     "home": "Kaya",

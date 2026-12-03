@@ -17,7 +17,9 @@
     "welcome": "Tukusiimye",
     "noData": "Tewali bya kulagibwa",
     "error": "Kiremya kyabaddewo",
-    "success": "Kuwangula"
+    "success": "Kuwangula",
+    "tryAgain": "Ddamu okugezaako",
+    "mapUnavailable": "Maapu eno tesobola kulabika mu browser eno kubanga WebGL teriimu."
   },
   "Navigation": {
     "home": "Awaka",
