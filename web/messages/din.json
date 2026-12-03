@@ -17,7 +17,8 @@
     "welcome": "Yin bɛ̈i apɛi",
     "noData": "Athör aacï nyic",
     "error": "Aa lɔ ɣɔn juër",
-    "success": "Aa lɔ pial"
+    "success": "Aa lɔ pial",
+    "mapUnavailable": "Map kënë acïn kë ye nyuɔɔth në browser kënë yic, WebGL acïn."
   },
   "Navigation": {
     "home": "Paan",

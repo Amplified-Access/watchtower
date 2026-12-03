@@ -17,7 +17,8 @@
     "welcome": "እንኳን ደህና መጡ",
     "noData": "ምንም መረጃ የለም",
     "error": "ስህተት ተፈጥሯል",
-    "success": "በተሳካ ሁኔታ"
+    "success": "በተሳካ ሁኔታ",
+    "mapUnavailable": "WebGL ስለማይገኝ ይህ ካርታ በዚህ አሳሽ ላይ ሊታይ አይችልም።"
   },
   "Navigation": {
     "home": "መነሻ",

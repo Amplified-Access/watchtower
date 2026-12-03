@@ -17,7 +17,8 @@
     "welcome": "Mũriũ mwega",
     "noData": "Gũtirĩ ũhoro",
     "error": "Kũrĩ na mahĩtia",
-    "success": "Nĩkũhootanĩte"
+    "success": "Nĩkũhootanĩte",
+    "mapUnavailable": "Mepe ĩno ndĩngĩonekana thĩinĩ wa browser ĩno tondũ WebGL ndĩrĩ ho."
   },
   "Navigation": {
     "home": "Mũciĩ",

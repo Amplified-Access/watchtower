@@ -17,7 +17,8 @@
     "welcome": "Karibu",
     "noData": "Hakuna data inayopatikana",
     "error": "Kosa limetokea",
-    "success": "Mafanikio"
+    "success": "Mafanikio",
+    "mapUnavailable": "Ramani hii haiwezi kuonyeshwa kwenye kivinjari hiki kwa sababu WebGL haipatikani."
   },
   "Navigation": {
     "home": "Nyumbani",

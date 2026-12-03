@@ -4,6 +4,8 @@ import { trpc } from "@/_trpc/client";
 import { useEffect, useState } from "react";
 import mapboxgl from "mapbox-gl";
 import "mapbox-gl/dist/mapbox-gl.css";
+import { createMap } from "@/lib/mapbox";
+import MapUnavailable from "@/components/common/map-unavailable";
 
 interface MiniatureMapThumbnailProps {
   incidentTypeName: string;
@@ -21,6 +23,8 @@ const MiniatureMapThumbnail = ({
   const [mapContainer, setMapContainer] = useState<HTMLDivElement | null>(null);
   const [map, setMap] = useState<mapboxgl.Map | null>(null);
   const [isMapLoaded, setIsMapLoaded] = useState(false);
+  // The browser can't run WebGL, so there is no map (see createMap).
+  const [unavailable, setUnavailable] = useState(false);
 
   // Lightweight GeoJSON points for this incident type from the Go backend.
   const { data: points, isLoading } = trpc.map.points.useQuery({
@@ -33,7 +37,7 @@ const MiniatureMapThumbnail = ({
     // Initialize Mapbox
     mapboxgl.accessToken = process.env.NEXT_PUBLIC_MAPBOX_ACCESS_TOKEN;
 
-    const mapInstance = new mapboxgl.Map({
+    const mapInstance = createMap({
       container: mapContainer,
       style: mapStyle,
       // Framed wide enough to take in every reporting country, from Rwanda
@@ -47,6 +51,10 @@ const MiniatureMapThumbnail = ({
       attributionControl: false, // Remove attribution for cleaner look
       logoPosition: "bottom-right",
     });
+    if (!mapInstance) {
+      setUnavailable(true);
+      return;
+    }
 
     // Disable all map interactions
     mapInstance.dragPan.disable();
@@ -91,6 +99,14 @@ const MiniatureMapThumbnail = ({
 
     return () => markers.forEach((marker) => marker.remove());
   }, [map, isMapLoaded, points, incidentTypeColor]);
+
+  if (unavailable) {
+    return (
+      <div className={className}>
+        <MapUnavailable className="min-h-[200px]" />
+      </div>
+    );
+  }
 
   return (
     <div className={className}>

@@ -7,6 +7,8 @@ import { Locate } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { trpc } from "@/_trpc/client";
 import type { MapFeatureCollection } from "@/lib/api/map";
+import { createMap } from "@/lib/mapbox";
+import MapUnavailable from "@/components/common/map-unavailable";
 
 const DEFAULT_CENTER: [number, number] = [25, 8];
 const DEFAULT_ZOOM = 1.4;
@@ -170,6 +172,8 @@ const GlobeMap = forwardRef<GlobeMapHandle, GlobeMapProps>(
   const [container, setContainer] = useState<HTMLDivElement | null>(null);
   const mapRef = useRef<mapboxgl.Map | null>(null);
   const [isLoaded, setIsLoaded] = useState(false);
+  // The browser can't run WebGL, so there is no map (see createMap).
+  const [unavailable, setUnavailable] = useState(false);
   const boundaryLayerIdRef = useRef<string | null>(null);
   // Measured as Mapbox measures its canvas.
   // The point a `sphere` globe sways about: the data's centre, once known.
@@ -181,7 +185,7 @@ const GlobeMap = forwardRef<GlobeMapHandle, GlobeMapProps>(
 
     mapboxgl.accessToken = process.env.NEXT_PUBLIC_MAPBOX_ACCESS_TOKEN;
 
-    const map = new mapboxgl.Map({
+    const map = createMap({
       container,
       style: "mapbox://styles/mapbox/outdoors-v12",
       center: DEFAULT_CENTER,
@@ -197,6 +201,11 @@ const GlobeMap = forwardRef<GlobeMapHandle, GlobeMapProps>(
         "TouchPanBlocker.Message": t("touchPanHint"),
       },
     });
+    if (!map) {
+      // No WebGL: the notice replaces the map, and nothing else is set up.
+      setUnavailable(true);
+      return;
+    }
     map.setPadding(framePadding());
 
     const handleResize = () => map.setPadding(framePadding());
@@ -535,6 +544,14 @@ const GlobeMap = forwardRef<GlobeMapHandle, GlobeMapProps>(
   };
 
   useImperativeHandle(ref, () => ({ recenter }));
+
+  if (unavailable) {
+    return (
+      <div className={className ?? "relative h-full w-full"}>
+        <MapUnavailable />
+      </div>
+    );
+  }
 
   return (
     <div className={className ?? "relative h-full w-full"}>

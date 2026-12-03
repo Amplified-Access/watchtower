@@ -17,7 +17,8 @@
     "welcome": "Murakaza neza",
     "noData": "Nta makuru ahari",
     "error": "Ikosa ryabaye",
-    "success": "Byakunze"
+    "success": "Byakunze",
+    "mapUnavailable": "Iyi karita ntishobora kugaragara muri iyi mushakisha kuko WebGL itabonetse."
   },
   "Navigation": {
     "home": "Ahabanza",

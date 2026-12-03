@@ -17,7 +17,8 @@
     "welcome": "Baga nagaan dhuftan",
     "noData": "Daataan hin jiru",
     "error": "Dogoggorri uumameera",
-    "success": "Milkaa'eera"
+    "success": "Milkaa'eera",
+    "mapUnavailable": "Kaartaan kun browser kana irratti mul'achuu hin danda'u, sababni isaas WebGL hin jiru."
   },
   "Navigation": {
     "home": "Mana",

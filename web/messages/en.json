@@ -17,7 +17,8 @@
     "welcome": "Welcome",
     "noData": "No data available",
     "error": "An error occurred",
-    "success": "Success"
+    "success": "Success",
+    "mapUnavailable": "This map can't be shown in this browser because WebGL isn't available."
   },
   "Navigation": {
     "home": "Home",
