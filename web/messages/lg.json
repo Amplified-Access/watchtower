@@ -18,6 +18,7 @@
     "noData": "Tewali bya kulagibwa",
     "error": "Kiremya kyabaddewo",
     "success": "Kuwangula",
+    "tryAgain": "Ddamu okugezaako",
     "mapUnavailable": "Maapu eno tesobola kulabika mu browser eno kubanga WebGL teriimu."
   },
   "Navigation": {

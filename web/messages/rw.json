@@ -18,6 +18,7 @@
     "noData": "Nta makuru ahari",
     "error": "Ikosa ryabaye",
     "success": "Byakunze",
+    "tryAgain": "Ongera ugerageze",
     "mapUnavailable": "Iyi karita ntishobora kugaragara muri iyi mushakisha kuko WebGL itabonetse."
   },
   "Navigation": {

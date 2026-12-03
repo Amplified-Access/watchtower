@@ -18,6 +18,7 @@
     "noData": "No data available",
     "error": "An error occurred",
     "success": "Success",
+    "tryAgain": "Try again",
     "mapUnavailable": "This map can't be shown in this browser because WebGL isn't available."
   },
   "Navigation": {

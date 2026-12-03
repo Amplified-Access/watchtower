@@ -18,6 +18,7 @@
     "noData": "ምንም መረጃ የለም",
     "error": "ስህተት ተፈጥሯል",
     "success": "በተሳካ ሁኔታ",
+    "tryAgain": "እንደገና ይሞክሩ",
     "mapUnavailable": "WebGL ስለማይገኝ ይህ ካርታ በዚህ አሳሽ ላይ ሊታይ አይችልም።"
   },
   "Navigation": {

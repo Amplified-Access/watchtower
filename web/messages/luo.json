@@ -18,6 +18,7 @@
     "noData": "Onge fweny",
     "error": "Rachruok osetimore",
     "success": "Osetimore maber",
+    "tryAgain": "Tem kendo",
     "mapUnavailable": "Ramaki ni ok nyal nenore e browser ni nikech WebGL onge."
   },
   "Navigation": {
