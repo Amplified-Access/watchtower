@@ -52,6 +52,8 @@ const MiniatureMapThumbnail = ({
       logoPosition: "bottom-right",
     });
     if (!mapInstance) {
+      // No WebGL: the notice replaces the map, and nothing else is set up.
+      // eslint-disable-next-line react-hooks/set-state-in-effect
       setUnavailable(true);
       return;
     }
@@ -70,11 +72,14 @@ const MiniatureMapThumbnail = ({
     });
 
     // The map instance is created by Mapbox and stored for later marker updates.
-    // eslint-disable-next-line react-hooks/set-state-in-effect
     setMap(mapInstance);
 
     return () => {
       mapInstance.remove();
+      // Forget the removed map, so the marker effect never adds to it if the
+      // next one (a new mapStyle) can't be created.
+      setMap(null);
+      setIsMapLoaded(false);
     };
   }, [mapContainer, mapStyle]);
 
@@ -103,7 +108,7 @@ const MiniatureMapThumbnail = ({
   if (unavailable) {
     return (
       <div className={className}>
-        <MapUnavailable className="min-h-[200px]" />
+        <MapUnavailable className="min-h-50" />
       </div>
     );
   }
