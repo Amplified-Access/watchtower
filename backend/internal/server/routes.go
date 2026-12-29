@@ -1,14 +1,15 @@
 package server
 
 import (
+	"log"
 	"net/http"
 	"os"
 	"strings"
 	"time"
 
+	sentrygin "github.com/getsentry/sentry-go/gin"
 	"github.com/gin-contrib/cors"
 	"github.com/gin-gonic/gin"
-	sentrygin "github.com/getsentry/sentry-go/gin"
 	swaggerFiles "github.com/swaggo/files"
 	ginSwagger "github.com/swaggo/gin-swagger"
 
@@ -18,10 +19,20 @@ import (
 
 func (s *Server) RegisterRoutes() http.Handler {
 	r := gin.New()
+	if err := middleware.TrustClientIP(r); err != nil {
+		log.Fatalf("trusted proxies: %v", err)
+	}
+	// VisitorIP comes before sentrygin so its headers never reach Sentry.
+	//
 	// gin.Recovery must wrap sentrygin: middleware runs outermost first, so if
 	// Recovery sat inside sentrygin it would swallow panics before Sentry saw them.
 	// sentrygin reports the panic and re-panics for Recovery to answer with a 500.
-	r.Use(gin.Recovery(), sentrygin.New(sentrygin.Options{Repanic: true}), middleware.Logger())
+	r.Use(
+		gin.Recovery(),
+		middleware.VisitorIP(os.Getenv("VISITOR_IP_SECRET")),
+		sentrygin.New(sentrygin.Options{Repanic: true}),
+		middleware.Logger(),
+	)
 
 	allowedOrigins := []string{"http://localhost:3000"}
 	if raw := os.Getenv("ALLOWED_ORIGINS"); raw != "" {

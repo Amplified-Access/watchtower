@@ -1,4 +1,5 @@
 import { API_BASE } from "./base";
+import { visitorHeaders } from "./visitor";
 
 export class ApiError {
   constructor(
@@ -68,6 +69,7 @@ async function request<T>(
   const headers: Record<string, string> = {
     "Content-Type": "application/json",
     ...(token ? { Authorization: `Bearer ${token}` } : {}),
+    ...(await getVisitorHeaders()),
     ...options.headers,
   };
 
@@ -80,6 +82,17 @@ async function request<T>(
   });
 
   return ApiResponse.fromFetch<T>(res);
+}
+
+async function getVisitorHeaders(): Promise<Record<string, string>> {
+  if (typeof document !== "undefined") return {};
+  try {
+    const { headers } = await import("next/headers");
+    return visitorHeaders(await headers());
+  } catch {
+    // Not serving a visitor, e.g. building the sitemap.
+    return {};
+  }
 }
 
 async function getToken(): Promise<string | null> {

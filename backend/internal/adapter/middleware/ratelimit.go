@@ -30,7 +30,7 @@ func RateLimit(rdb *redis.Client, limit int, window time.Duration, keyFn func(*g
 
 		count, err := incrScript.Run(c.Request.Context(), rdb, []string{key}, windowSecs).Int()
 		if err != nil {
-			slog.Warn("rate limiter redis error, failing open", "key", key, "error", err)
+			slog.Warn("rate limiter redis error, failing open", "path", c.FullPath(), "error", err)
 			c.Next()
 			return
 		}
@@ -52,14 +52,14 @@ func RateLimit(rdb *redis.Client, limit int, window time.Duration, keyFn func(*g
 	}
 }
 
-// PublicIPKey keys by client IP for general public routes (60 req/min).
+// PublicIPKey keys by visitor IP for general public routes (60 req/min).
 func PublicIPKey(c *gin.Context) string {
-	return "pub:" + c.ClientIP()
+	return "pub:" + visitorIP(c)
 }
 
-// StrictIPKey keys by client IP for sensitive write endpoints (10 req/min).
+// StrictIPKey keys by visitor IP for sensitive write endpoints (10 req/min).
 func StrictIPKey(c *gin.Context) string {
-	return "strict:" + c.ClientIP()
+	return "strict:" + visitorIP(c)
 }
 
 // AuthUserKey keys by authenticated user ID, falling back to IP for unauthenticated callers.
@@ -67,5 +67,5 @@ func AuthUserKey(c *gin.Context) string {
 	if user := CurrentUser(c); user != nil {
 		return "user:" + user.ID
 	}
-	return "anon:" + c.ClientIP()
+	return "anon:" + visitorIP(c)
 }
