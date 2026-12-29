@@ -3,6 +3,7 @@ package middleware
 import (
 	"fmt"
 	"log/slog"
+	"net/http"
 	"time"
 
 	"github.com/getsentry/sentry-go"
@@ -26,6 +27,14 @@ func captureToSentry(c *gin.Context, path string, status int, level sentry.Level
 		scope.SetTag("status", fmt.Sprintf("%d", status))
 		hub.CaptureMessage(msg)
 	})
+}
+
+// reportsToSentry says whether a client error is worth a Sentry event. The API
+// is public, so scanners probing for files like /.env produce a stream of 404s,
+// and an expired session answers /me with a 401. Neither is a fault, and
+// together they buried the real errors. Both are still written to the logs.
+func reportsToSentry(status int) bool {
+	return status != http.StatusUnauthorized && status != http.StatusNotFound
 }
 
 func Logger() gin.HandlerFunc {
@@ -59,7 +68,9 @@ func Logger() gin.HandlerFunc {
 			captureToSentry(c, path, status, sentry.LevelError)
 		case status >= 400:
 			slog.Warn("request", attrs...)
-			captureToSentry(c, path, status, sentry.LevelWarning)
+			if reportsToSentry(status) {
+				captureToSentry(c, path, status, sentry.LevelWarning)
+			}
 		default:
 			slog.Info("request", attrs...)
 		}

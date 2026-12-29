@@ -44,7 +44,7 @@ The rate limiter executes a single Lua script atomically on Redis. This makes th
 If Redis is unavailable during a rate-limit check, the request is allowed through. Availability is prioritised over strict rate enforcement.
 
 **Sentry at the middleware level**
-Request logging and Sentry capture are combined in a single middleware (`adapter/middleware/logger.go`). 4xx responses are captured at `WARNING` level; 5xx at `ERROR`. Tags include method, path, and status code. Handlers carry no observability concerns.
+Request logging and Sentry capture are combined in a single middleware (`adapter/middleware/logger.go`). 4xx responses are captured at `WARNING` level, except 401 and 404, which are only logged; 5xx at `ERROR`. Tags include method, path, and status code. Handlers carry no observability concerns.
 
 ## API
 
