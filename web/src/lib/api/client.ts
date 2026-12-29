@@ -66,10 +66,11 @@ async function request<T>(
   options: RequestOptions = {}
 ): Promise<ApiResponse<T>> {
   const token = await getToken();
+  const visitor = await getVisitorHeaders();
   const headers: Record<string, string> = {
     "Content-Type": "application/json",
     ...(token ? { Authorization: `Bearer ${token}` } : {}),
-    ...(await getVisitorHeaders()),
+    ...visitor,
     ...options.headers,
   };
 
@@ -79,6 +80,9 @@ async function request<T>(
     body: body != null ? JSON.stringify(body) : undefined,
     signal: options.signal,
     credentials: "include",
+    // fetch repeats custom headers when it follows a redirect to another host
+    // (a file download can point at one), which would hand it the secret.
+    ...("X-Visitor-Secret" in visitor ? { redirect: "error" as const } : {}),
   });
 
   return ApiResponse.fromFetch<T>(res);

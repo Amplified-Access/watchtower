@@ -27,6 +27,12 @@ describe("api on the server", () => {
     });
   });
 
+  it("refuses redirects, so the secret stays with the API", async () => {
+    mockHeaders.mockResolvedValue(new Headers({ "x-real-ip": "203.0.113.7" }));
+    await api.get("/organizations");
+    expect((global.fetch as jest.Mock).mock.calls[0][1].redirect).toBe("error");
+  });
+
   it("still makes the call outside a request", async () => {
     mockHeaders.mockRejectedValue(new Error("outside a request scope"));
     const res = await api.get("/organizations");
