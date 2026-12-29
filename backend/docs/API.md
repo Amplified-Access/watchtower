@@ -42,7 +42,7 @@ Tokens are issued by Better Auth and validated by the backend middleware.
 | Strict public | 10 req/min    |
 | Authenticated | 200 req/min   |
 
-Limits are enforced per IP using a Redis-backed sliding window. Responses include standard `X-RateLimit-*` headers.
+Limits are enforced per visitor IP (authenticated routes: per user) using a Redis-backed sliding window. Responses include standard `X-RateLimit-*` headers.
 
 ## Domain Areas
 

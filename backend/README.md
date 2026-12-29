@@ -43,8 +43,11 @@ The rate limiter executes a single Lua script atomically on Redis. This makes th
 **Fail-open on Redis errors**
 If Redis is unavailable during a rate-limit check, the request is allowed through. Availability is prioritised over strict rate enforcement.
 
+**Rate limits count visitors**
+The visitor's address is the `X-Real-IP` Railway sets, not Cloudflare's or a header the caller chose. The Next.js server passes on its visitor's address with `VISITOR_IP_SECRET` (`adapter/middleware/visitorip.go`).
+
 **Sentry at the middleware level**
-Request logging and Sentry capture are combined in a single middleware (`adapter/middleware/logger.go`). 4xx responses are captured at `WARNING` level; 5xx at `ERROR`. Tags include method, path, and status code. Handlers carry no observability concerns.
+Request logging and Sentry capture are combined in a single middleware (`adapter/middleware/logger.go`). 4xx responses are captured at `WARNING` level, except 401 and 404, which are only logged; 5xx at `ERROR`. Tags include method, path, and status code. Handlers carry no observability concerns.
 
 ## API
 

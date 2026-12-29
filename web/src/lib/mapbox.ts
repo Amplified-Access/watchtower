@@ -7,9 +7,17 @@ import mapboxgl from "mapbox-gl";
 // so the maps show <MapUnavailable /> in its place instead.
 const WEBGL_FAILURE = "Failed to initialize WebGL";
 
-/** Whether `error` is Mapbox failing to get a WebGL context. */
+// Some browsers hand over a context that lacks WebGL2's own methods. Mapbox
+// accepts it, then throws a TypeError on the first one it calls, still inside
+// the constructor (WATCHTOWER-FRONTEND-7). Same cause for the visitor, same
+// notice.
+const INCOMPLETE_WEBGL2 = "texStorage2D is not a function";
+
+/** Whether `error` is Mapbox failing to get a working WebGL2 context. */
 export const isWebGLFailure = (error: unknown) =>
-  error instanceof Error && error.message.startsWith(WEBGL_FAILURE);
+  error instanceof Error &&
+  (error.message.startsWith(WEBGL_FAILURE) ||
+    error.message.includes(INCOMPLETE_WEBGL2));
 
 /**
  * `new mapboxgl.Map(options)`, or null when the browser can't run WebGL.
