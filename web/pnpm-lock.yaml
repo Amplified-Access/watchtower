@@ -9621,8 +9621,8 @@ packages:
   tar-stream@3.2.1:
     resolution: {integrity: sha512-nqsEO8zLZJvrOMdEwkA0QdCLFbetHMn95Zqu4fKwX+hkaTWJPZZOrxx/PwtxoK0MMGQmBQNRW3CPs8IFYQz4cQ==}
 
-  tar@8.0.5:
-    resolution: {integrity: sha512-iYroSHv/iVs5Bfy7uXCZVTye64oecqEETP3jvxksDcJlf8E3hreHYyhT+Qu7b+JgniditLaQbk4ZujNAnPEX9w==}
+  tar@8.2.3:
+    resolution: {integrity: sha512-we+Kl9CewW7UKfWyucbG0RaTM19pAroyV7nb1+/nW39rv04rj3Re08IAdsSACxGDbQLWbwTDuToWT0nWVJHBeQ==}
     engines: {node: '>=22'}
 
   teex@1.0.1:
@@ -14067,7 +14067,7 @@ snapshots:
       smol-toml: 1.9.1
       string-argv: 0.3.2
       string-width: 7.2.0
-      tar: 8.0.5
+      tar: 8.2.3
       tar-stream: 3.2.1
       tinyglobby: 0.2.17
       typeid-js: 1.2.0
@@ -14200,7 +14200,7 @@ snapshots:
       get-it: 8.8.3
       json-stream-stringify: 3.1.7
       p-queue: 9.3.3
-      tar: 8.0.5
+      tar: 8.2.3
       tar-stream: 3.2.1
     transitivePeerDependencies:
       - bare-abort-controller
@@ -14722,7 +14722,7 @@ snapshots:
       form-data: 4.0.6
       rxjs: 7.8.2
       semver: 7.8.5
-      tar: 8.0.5
+      tar: 8.2.3
       vite: 8.4.6(@types/node@20.19.39)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.15)(yaml@2.9.1)
       zod: 4.6.7
     transitivePeerDependencies:
@@ -20376,7 +20376,7 @@ snapshots:
 
   skills@1.7.0:
     dependencies:
-      tar: 8.0.5
+      tar: 8.2.3
       yaml: 2.9.1
 
   slash@3.0.0: {}
@@ -20658,7 +20658,7 @@ snapshots:
       - bare-buffer
       - react-native-b4a
 
-  tar@8.0.5: {}
+  tar@8.2.3: {}
 
   teex@1.0.1:
     dependencies:
